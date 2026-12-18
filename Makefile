@@ -3,44 +3,9 @@ MIX ?= /Users/abby/.local/share/mise/shims/mix
 
 .PHONY: setup help deps test dialyzer coverage check format clean release publish-release setup-db reset-db logs push-and-publish _compile-impl
 
-help:
-	@echo "Memory Bot"
-	@echo ""
-	@echo "Setup commands:"
-	@echo "  make setup           - Set up project (deps.get + install git hooks + setup database)"
-	@echo "  make setup-hooks     - Install git hooks for pre-push validation"
-	@echo "  make setup-db        - Create and migrate test database (required for testing)"
-	@echo "  make reset-db        - Drop and recreate test database (useful for troubleshooting)"
-	@echo ""
-	@echo "Development commands:"
-	@echo "  make test            - Run all tests"
-	@echo "  make credo           - Run linter"
-	@echo "  make dialyzer        - Run static analysis"
-	@echo "  make coverage        - Run tests with coverage"
-	@echo "  make check           - Run all checks (test, credo, dialyzer)"
-	@echo "  make format          - Format Elixir code"
-	@echo "  make clean           - Clean build artifacts"
-	@echo ""
-	@echo "Operations (deployed server logs):"
-	@echo "  make logs            - Tail server log with grc (auto-detected by repo name; make -C .. install-grc)"
-	@echo ""
-	@echo "Release commands:"
-	@echo "  make release         - Build OTP release locally"
-	@echo "  make publish-release - Build, package, and publish to GitHub"
-	@echo ""
-	@echo "Shared targets (from bot_army_infra/make/common.mk):"
-	@echo "  make bump-version    - Bump mix.exs version (BUMP=major|minor|patch)"
-	@echo "  make push            - Validate (test, compile, credo) then push, with proof file"
-	@echo "  make git-push        - Push only, no validation"
-	@echo "  make compile         - Compile (logs to /tmp)"
-	@echo ""
-	@echo "Normal workflow:"
-	@echo "  make bump-version BUMP=patch  - Every change gets a version bump"
-	@echo "  make push                     - Validate + push (not a bare git push)"
-	@echo "  make publish-release          - Publish the release asset"
-	@echo ""
 
-setup: init deps setup-hooks setup-db
+##@ Setup commands
+setup: init deps setup-hooks setup-db ## Set up project (deps.get + install git hooks + setup database)
 	@echo "✓ Setup complete!"
 	@echo ""
 	@echo "Next steps:"
@@ -49,13 +14,13 @@ setup: init deps setup-hooks setup-db
 	@echo "  3. Start developing!"
 	@echo ""
 
-setup-db:
+setup-db: ## Create and migrate test database (required for testing)
 	@echo "Setting up test database..."
 	@MIX_ENV=test $(MIX) ecto.create || true
 	@MIX_ENV=test $(MIX) ecto.migrate
 	@echo "✓ Test database created and migrations applied"
 
-reset-db:
+reset-db: ## Drop and recreate test database (useful for troubleshooting)
 	@echo "⚠️  Resetting test database (dropping and recreating)..."
 	@MIX_ENV=test $(MIX) ecto.drop || true
 	@MIX_ENV=test $(MIX) ecto.create
@@ -68,7 +33,8 @@ init:
 deps:
 	$(MIX) deps.get
 
-test:
+##@ Development commands
+test: ## Run all tests
 	$(MIX) test
 
 # Called by the shared `compile` target (bot_army_infra/make/common.mk), which
@@ -83,23 +49,24 @@ _compile-impl:
 	echo "✓ Compilation log: $$LOG_FILE"; \
 	exit $$rc
 
-dialyzer: deps
+dialyzer: deps ## Run static analysis
 	$(MIX) dialyzer
 
-coverage:
+coverage: ## Run tests with coverage
 	$(MIX) coveralls
 
-check: test credo dialyzer
+check: test credo dialyzer ## Run all checks (test, credo, dialyzer)
 	@echo "All checks passed!"
 
-format:
+format: ## Format Elixir code
 	$(MIX) format
 
-clean:
+clean: ## Clean build artifacts
 	$(MIX) clean
 	rm -rf _build cover
 
-release: check
+##@ Release commands
+release: check ## Build OTP release locally
 	@echo "==============================================="
 	@echo "Building OTP release"
 	@echo "==============================================="
@@ -110,7 +77,7 @@ release: check
 	@echo "Location: _build/prod/rel/memory_bot/"
 	@echo ""
 
-publish-release: release
+publish-release: release ## Build, package, and publish to GitHub
 	@if ! git rev-parse --git-dir > /dev/null 2>&1; then \
 		echo "❌ Not a git repository"; \
 		exit 1; \
@@ -159,7 +126,8 @@ publish-release: release
 push-and-publish:
 	@git push && $(MAKE) publish-release
 
-logs:
+##@ Operations (deployed server logs)
+logs: ## Tail server log with grc (auto-detected by repo name; make -C .. install-grc)
 	@$(SCRIPTS_DIRECTORY)/tail_bot_log.sh
 
 # Deployment targets that delegate to monorepo
@@ -229,3 +197,4 @@ $(warning bot_army_infra not found at $(BOT_ARMY_COMMON_MK) - shared targets una
 else
 include $(BOT_ARMY_COMMON_MK)
 endif
+HELP_TITLE := Memory Bot
